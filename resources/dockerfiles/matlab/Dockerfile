@@ -102,8 +102,9 @@ WORKDIR /matlab-install
 ARG MSH_MANAGED_INSTALL_ROOT=/usr/local/MathWorks/ServiceHost/
 ARG MSH_DOWNLOAD_LOCATION=/tmp/Downloads/MathWorks/ServiceHost
 
-# Context tags identifying this reference architecture, used by mpm and matlab-proxy.
-ENV MW_CONTEXT_TAGS=MATLAB:DATABRICKS:V1
+# Context tags identifying this reference architecture, passed to mpm as --caller and set as MW_CONTEXT_TAGS.
+# MathWorks CI builds add a build ID (MATLAB:DATABRICKS:MW_GHA:V1).
+ARG MW_CONTEXT_TAGS=MATLAB:DATABRICKS:V1
 
 ## Install MATLAB & Administered MathWorks Service Host
 # Note: Installation of Support Packages, requires MPM to run as end user.
@@ -115,7 +116,7 @@ RUN "${MATLAB_JAVA_HOME}/bin/java" -version
 RUN wget -q https://www.mathworks.com/mpm/glnxa64/mpm \
     && chmod +x mpm \
     && ./mpm install \
-    --caller="${MW_CONTEXT_TAGS}" \
+    ${MW_CONTEXT_TAGS:+--caller="${MW_CONTEXT_TAGS}"} \
     --release=${MATLAB_RELEASE}${MATLAB_UPDATE} \
     --destination=${MATLAB_INSTALL_LOCATION} \
     --products ${MATLAB_PRODUCT_LIST} \
@@ -154,6 +155,7 @@ ENV MATHWORKS_SERVICE_HOST_IN_LSF=1
 ########################################################################
 ## MATLAB Proxy Configuration
 ENV MWI_USE_COOKIE_CACHE=True
+ENV MW_CONTEXT_TAGS="${MW_CONTEXT_TAGS}"
 ENV MWI_APP_PORT=8888
 ENV MWI_BASE_URL="/matlab"
 # Disabling Token Authentication, as Databricks already has several layers of authentication built into it.

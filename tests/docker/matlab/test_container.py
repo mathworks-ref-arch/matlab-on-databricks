@@ -65,11 +65,11 @@ class TestContainer:
         """
         assert docker_host.user(user).exists
 
-    def test_ddux(self, docker_host):
+    def test_ddux(self, docker_host, context_tags):
         """
-        Verifies the DDUX environment variable.
+        Verifies the DDUX environment variable matches the value the image was built with.
         """
-        expected_value = "MATLAB:DATABRICKS:V1"
+        expected_value = context_tags
         actual_value = docker_host.environment().get("MW_CONTEXT_TAGS", "")
         assert actual_value == expected_value, (
             f"Expected MW_CONTEXT_TAGS={expected_value}, but got {actual_value}"

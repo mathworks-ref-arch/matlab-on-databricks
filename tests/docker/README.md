@@ -40,6 +40,7 @@ variables.
 | `--matlab-release` | `MATLAB_RELEASE` | MATLAB release (for example `R2026a`). |
 | `--db-runtime` | `DB_RUNTIME` | Databricks Runtime version (for example `16.4`). |
 | `--matlab-update` | `MATLAB_UPDATE` | Optional MATLAB update level (for example `U7`). |
+| `--context-tags` | `MW_CONTEXT_TAGS` | Optional `MW_CONTEXT_TAGS` build argument the image was built with. Defaults to `MATLAB:DATABRICKS:V1`. Pass `--context-tags ""` for an image built with an empty value. |
 
 Example with environment variables:
 

@@ -66,6 +66,7 @@ The [Dockerfile](../../../resources/dockerfiles/matlab/Dockerfile) supports thes
 | [LICENSE_SERVER](#build-an-image-configured-to-use-a-license-server) | *unset* | Port and hostname of the machine that is running the network license manager, using the `port@hostname` syntax. For example: `27000@MyServerName`. |
 | [PIP_INDEX_URL](#build-an-image-using-a-custom-pypi-index) | *unset* | Custom PyPI index URL for pip installs (e.g., an internal Artifactory). This value is only used during the build and is not stored in the final image. |
 | [ADDITIONAL_PIP_PACKAGES](#build-an-image-with-additional-python-packages) | *unset* | Space-separated list of additional Python packages to install via pip. Supports version specifiers (e.g., `"numpy==2.1.3 pandas>=2.0"`). |
+| [MW_CONTEXT_TAGS](#build-an-image-without-the-context-tag) | MATLAB:DATABRICKS:V1 | Context tag that identifies the image as MATLAB on Databricks when MATLAB is installed and used. To build the image without the tag, set this argument to an empty value. |
 | MATLAB_JAVA_HOME | /usr/lib/jvm/zulu17-ca-amd64 | Path to the Java installation that MATLAB uses. The default is the Java 17 installation in the Databricks base image. The Databricks JDBC driver requires Java 11 or later. |
 
 Use these arguments with the `docker build` command to customize your image.
@@ -142,6 +143,19 @@ docker build --build-arg ADDITIONAL_PIP_PACKAGES="numpy==2.1.3 pandas>=2.0" -t m
 ```
 
 The build fails if any specified package cannot be installed, ensuring the resulting image always contains the packages you requested.
+
+#### Build an Image Without the Context Tag
+
+By default, the image identifies itself to MathWorks as MATLAB on Databricks using the context tag `MATLAB:DATABRICKS:V1`. The tag is sent in two places:
+
+- When the image is built, MATLAB Package Manager (`mpm`) includes the tag with the installation information it reports.
+- When the container runs, the tag is set in the `MW_CONTEXT_TAGS` environment variable, and MATLAB and MATLAB Proxy include it with the usage information they report.
+
+To build the image without the context tag, set the `MW_CONTEXT_TAGS` argument to an empty value. MathWorks then cannot tell that the installation and usage come from MATLAB on Databricks.
+
+```bash
+docker build --build-arg MW_CONTEXT_TAGS= -t matlab/databricks/desktop:R2026b-dbx17.3 .
+```
 
 #### Use the Databricks JDBC Driver
 

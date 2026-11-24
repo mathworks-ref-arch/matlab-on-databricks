@@ -38,6 +38,9 @@ on:
 env:
   REGISTRY: ghcr.io
   REPO_NAME: ${{ github.repository }}
+  # Context tags for MathWorks CI builds. Empty elsewhere (e.g., forks), so the Dockerfile default applies.
+  # The docker tests read this variable to check the value baked into the image.
+  MW_CONTEXT_TAGS: ${{ github.repository_owner == 'mathworks-ref-arch' && 'MATLAB:DATABRICKS:MW_GHA:V1' || '' }}
 
 jobs:
   build:
@@ -119,6 +122,7 @@ jobs:
             MATLAB_UPDATE=${{ env.MATLAB_UPDATE }}
             DATABRICKS_RUNTIME_VERSION=${{ env.DATABRICKS_RUNTIME_VERSION }}
             UBUNTU_VERSION=${{ env.UBUNTU_VERSION }}
+            ${{ env.MW_CONTEXT_TAGS != '' && format('MW_CONTEXT_TAGS={0}', env.MW_CONTEXT_TAGS) || '' }}
           tags: ${{ env.IMAGE_TAG }}
           load: true
           push: false

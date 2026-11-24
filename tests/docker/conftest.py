@@ -43,6 +43,12 @@ def pytest_addoption(parser):
         default=None,
         help="MATLAB update level to test (e.g., 'U7'). Overrides MATLAB_UPDATE env var.",
     )
+    parser.addoption(
+        "--context-tags",
+        action="store",
+        default=None,
+        help="MW_CONTEXT_TAGS build argument the image was built with; may be empty. Overrides MW_CONTEXT_TAGS env var.",
+    )
 
 
 def _get_config_value(request, option_name, env_var_name):
@@ -112,6 +118,21 @@ def matlab_update(request):
     if value:
         return value
     return os.environ.get("MATLAB_UPDATE")
+
+
+@pytest.fixture(scope="session")
+def context_tags(request):
+    """
+    Fixture to get the MW_CONTEXT_TAGS value the image was built with.
+
+    The CLI option is used as given, including an empty value for images built
+    without a label. An empty or unset environment variable means the image was
+    built with the Dockerfile default.
+    """
+    value = request.config.getoption("--context-tags")
+    if value is not None:
+        return value
+    return os.environ.get("MW_CONTEXT_TAGS") or "MATLAB:DATABRICKS:V1"
 
 
 @pytest.fixture(scope="session")
