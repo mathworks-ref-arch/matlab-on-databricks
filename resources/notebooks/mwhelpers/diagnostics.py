@@ -79,6 +79,7 @@ def stream(username: str, dbx_context=None):
         "JUPYTER_WIDGETS_ECHO",
         "MATHWORKS_SERVICE_HOST_MANAGED_INSTALL_ROOT",
         "MW_CONTEXT_TAGS",
+        "MW_INTERFACE_DIRECTORY_DEFAULT",
         "PYSPARK_PYTHON",
         "PYTHONPATH",
         "SPARK_SCALA_VERSION",

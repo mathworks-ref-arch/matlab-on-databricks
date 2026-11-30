@@ -370,3 +370,49 @@ class TestGetDiagnostics:
 
         assert f"Notebook version: {version()}" in result
         assert "Internet Connection Failed" in result
+
+    def test_shows_interface_directory_default(self, mocker, mock_databricks_context):
+        """The admin-provided interface directory is shown with the cluster environment variables."""
+        mocker.patch.dict(
+            "os.environ",
+            {"MW_INTERFACE_DIRECTORY_DEFAULT": "/Volumes/main/default/vol/MathWorks"},
+        )
+        mocker.patch(
+            "resources.notebooks.mwhelpers.diagnostics._get_matlab_info",
+            return_value="",
+        )
+        mocker.patch(
+            "resources.notebooks.mwhelpers.diagnostics._get_mpm_info", return_value=""
+        )
+        mocker.patch(
+            "resources.notebooks.mwhelpers.diagnostics._get_databricks_info",
+            return_value="",
+        )
+        mocker.patch(
+            "resources.notebooks.mwhelpers.diagnostics._get_matlab_proxy_info",
+            return_value="",
+        )
+        mocker.patch(
+            "resources.notebooks.mwhelpers.diagnostics.check_internet_connection",
+            return_value=True,
+        )
+        mocker.patch(
+            "resources.notebooks.mwhelpers.diagnostics._get_dsp_environment_variables",
+            return_value=[],
+        )
+        mocker.patch(
+            "resources.notebooks.mwhelpers.diagnostics._get_installed_python_packages",
+            return_value=[],
+        )
+        mocker.patch("resources.notebooks.mwhelpers.user.exists", return_value=True)
+
+        result = diagnostics.get(
+            username="testuser", dbx_context=mock_databricks_context
+        )
+
+        cluster_section = result.split("Cluster Environment Variables:")[1]
+        assert any(
+            line.startswith("MW_INTERFACE_DIRECTORY_DEFAULT")
+            and line.endswith("= /Volumes/main/default/vol/MathWorks")
+            for line in cluster_section.splitlines()
+        )
