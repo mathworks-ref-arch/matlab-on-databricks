@@ -2,9 +2,6 @@
 
 import pytest
 
-MCR_INSTALL_LOCATION = "/MATLAB_Runtime"
-LD_LIBRARY_PATH = f"{MCR_INSTALL_LOCATION}/runtime/glnxa64:{MCR_INSTALL_LOCATION}/bin/glnxa64:{MCR_INSTALL_LOCATION}/sys/os/glnxa64:{MCR_INSTALL_LOCATION}/extern/bin/glnxa64:{MCR_INSTALL_LOCATION}/sys/opengl/lib/glnxa64"
-
 
 @pytest.mark.parametrize("docker_host", [{"command": "sleep infinity"}], indirect=True)
 class TestContainer:
@@ -36,17 +33,25 @@ class TestContainer:
         """
         assert docker_host.user(user).exists
 
-    @pytest.mark.parametrize(
-        "variable, expected_value",
-        [("MCRROOT", MCR_INSTALL_LOCATION), ("LD_LIBRARY_PATH", LD_LIBRARY_PATH)],
-    )
-    def test_mcr_env_vars(self, docker_host, variable, expected_value):
+    def test_mcrroot(self, docker_host, matlab_release):
         """
-        Verify that MCR specific environment variables are set correctly in the container.
+        Verifies that MCRROOT points to the MATLAB Runtime install location.
         """
-        actual_value = docker_host.environment().get(variable, "")
+        expected_value = f"/MATLAB_Runtime/{matlab_release}"
+        actual_value = docker_host.environment().get("MCRROOT", "")
         assert actual_value == expected_value, (
-            f"Expected {variable}={expected_value}, but got {actual_value}"
+            f"Expected MCRROOT={expected_value}, but got {actual_value}"
+        )
+
+    def test_ld_lib_path(self, docker_host, matlab_release):
+        """
+        Verifies that LD_LIBRARY_PATH is correctly set for MATLAB Runtime.
+        """
+        mcr_install_location = f"/MATLAB_Runtime/{matlab_release}"
+        expected_value = f"{mcr_install_location}/runtime/glnxa64:{mcr_install_location}/bin/glnxa64:{mcr_install_location}/sys/os/glnxa64:{mcr_install_location}/extern/bin/glnxa64:{mcr_install_location}/sys/opengl/lib/glnxa64"
+        actual_value = docker_host.environment().get("LD_LIBRARY_PATH", "")
+        assert actual_value == expected_value, (
+            f"Expected LD_LIBRARY_PATH={expected_value}, but got {actual_value}"
         )
 
     def test_mw_runtime_release(self, docker_host, matlab_release):

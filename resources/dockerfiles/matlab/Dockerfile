@@ -26,7 +26,7 @@
 #              -t my_matlab_image_name .
 
 
-# Specify the Databricks Image Runtime Version to use as the base image. Example 16.4, 17.3, 18.3
+# Specify the Databricks Image Runtime Version to use as the base image. Example 16.4, 17.3, 18.3 (18.3 is Databricks Runtime 18 LTS)
 # Refer https://hub.docker.com/r/databricksruntime/standard/tags for supported tags
 ARG DATABRICKS_RUNTIME_VERSION=17.3
 # Specify the version of Ubuntu used in the base image.
@@ -103,7 +103,7 @@ ARG MSH_MANAGED_INSTALL_ROOT=/usr/local/MathWorks/ServiceHost/
 ARG MSH_DOWNLOAD_LOCATION=/tmp/Downloads/MathWorks/ServiceHost
 
 # Context tags identifying this reference architecture, passed to mpm as --caller and set as MW_CONTEXT_TAGS.
-# MathWorks CI builds add a build ID (MATLAB:DATABRICKS:MW_GHA:V1).
+# MathWorks CI builds use MATLAB:DATABRICKS:MW_GHA:V1, set in .github/workflows/docker-pipeline.yml.
 ARG MW_CONTEXT_TAGS=MATLAB:DATABRICKS:V1
 
 ## Install MATLAB & Administered MathWorks Service Host

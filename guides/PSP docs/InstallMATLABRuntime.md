@@ -22,12 +22,12 @@ This guide shows how to install MATLAB&reg; Runtime on a Databricks cluster. You
 
 ## Build and Push Docker Image
 
-Use the MATLAB Runtime [Dockerfile](/resources/dockerfiles/runtime/Dockerfile) in this repository to build a Docker image for MATLAB Runtime R2026a. To request help with creating a custom image, contact [databricks@mathworks.com](mailto:databricks@mathworks.com).
+Use the MATLAB Runtime [Dockerfile](/resources/dockerfiles/runtime/Dockerfile) in this repository to build a Docker image for MATLAB Runtime R2026b. To request help with creating a custom image, contact [databricks@mathworks.com](mailto:databricks@mathworks.com).
 
 For example:
 
 ```bash
-docker build -t myregistry.azurecr.io/mathworks/matlabruntimer2026a_17-3 -f ./output/Dockerfile.R2026a-17.3 .
+docker build -t myregistry.azurecr.io/mathworks/matlabruntime-r2026b-18.3 -f ./output/Dockerfile.R2026b-18.3 .
 ```
 
 Then push the built image to your organization's container registry.
@@ -44,7 +44,7 @@ When you use MATLAB Runtime, the release must match that of the MATLAB Desktop y
 
 ### Build Policy
 
-This is an example policy for MATLAB Runtime R2026a and Databricks runtime 17. See the list that follows for details on which fields you must update so you can use the policy.
+This is an example policy for MATLAB Runtime R2026b and Databricks runtime 18. See the list that follows for details on which fields you must update so you can use the policy.
 
 ```json
 {
@@ -58,7 +58,7 @@ This is an example policy for MATLAB Runtime R2026a and Databricks runtime 17. S
   },
   "docker_image.url": {
     "type": "fixed",
-    "value": "123456789.dkr.ecr.us-west-2.amazonaws.com/matlab/databricks/runtime:r2026a-dbx17.3"
+    "value": "123456789.dkr.ecr.us-west-2.amazonaws.com/matlab/databricks/runtime:r2026b-dbx18.3"
   },
   "spark_env_vars.MW_INTERFACE_DIRECTORY_DEFAULT": {
     "type": "unlimited",
@@ -66,11 +66,11 @@ This is an example policy for MATLAB Runtime R2026a and Databricks runtime 17. S
   },
   "spark_env_vars.LD_LIBRARY_PATH": {
     "type": "unlimited",
-    "defaultValue": "/MATLAB_Runtime/runtime/glnxa64:/MATLAB_Runtime/bin/glnxa64:/MATLAB_Runtime/sys/os/glnxa64:/MATLAB_Runtime/sys/opengl/lib/glnxa64:/MATLAB_Runtime/extern/bin/glnxa64"
+    "defaultValue": "/MATLAB_Runtime/R2026b/runtime/glnxa64:/MATLAB_Runtime/R2026b/bin/glnxa64:/MATLAB_Runtime/R2026b/sys/os/glnxa64:/MATLAB_Runtime/R2026b/sys/opengl/lib/glnxa64:/MATLAB_Runtime/R2026b/extern/bin/glnxa64"
   },
   "spark_env_vars.MW_RUNTIME_RELEASE": {
     "type": "unlimited",
-    "value": "R2026a"
+    "value": "R2026b"
   },
   "spark_conf.spark.databricks.isv.product": {
     "type": "unlimited",
@@ -79,7 +79,7 @@ This is an example policy for MATLAB Runtime R2026a and Databricks runtime 17. S
   "spark_version":{
     "type":"allowlist",
     "values":[
-    "17.3.x-scala2.13"
+    "18.x-scala2.13"
     ]
   },
   "data_security_mode": {
@@ -105,6 +105,12 @@ This is an example policy for MATLAB Runtime R2026a and Databricks runtime 17. S
 - Set the value of `spark_env_vars.MW_INTERFACE_DIRECTORY_DEFAULT` to the path of the interface directory you created when you previously followed the instructions to [Create a Cluster Policy for MATLAB Desktop on Databricks](/guides/admin/create-cluster-policy-for-matlab-on-databricks.md#).
 
 - Set the value of `spark_env_vars.MW_RUNTIME_RELEASE` to your MATLAB Release.
+
+- In `spark_env_vars.LD_LIBRARY_PATH`, replace every `R2026b` with your MATLAB release. The Dockerfile installs MATLAB Runtime in `/MATLAB_Runtime/<release>`, so these folders must match the release in your image. If you set `MCR_INSTALL_LOCATION` when you built the image, replace `/MATLAB_Runtime/R2026b` with that location instead. To see the location in your image, run:
+
+```bash
+docker run --rm <image> printenv MCRROOT
+```
 
 - For the field `spark_conf.spark.databricks.isv.product`, replace the value `MathWorks_MATLAB/25.2.0` with the MATLAB release and version of your choice. The format is `MathWorks_MATLAB_Runtime/<Release_Year>.<Release_Number>.0`:
   - `<Release_Year>` is the 2-digit year of the MATLAB release.
@@ -134,8 +140,8 @@ This is an example policy for MATLAB Runtime R2026a and Databricks runtime 17. S
 3. Click **Create policy**.
 4. Enter the suggested **Name** and **Description** for the policy in this example:
 
-   - **Name**: `MATLAB Runtime R2026a, DBR 17.3`
-   - **Description**: `MATLAB Runtime R2026a on a dedicated 17.3 Cluster.`
+   - **Name**: `MATLAB Runtime R2026b, DBR 18 LTS`
+   - **Description**: `MATLAB Runtime R2026b on a dedicated Databricks Runtime 18 LTS cluster.`
 
 5. Click the **JSON** tab, and paste the Policy JSON you created earlier into the **Definition JSON** section.
 6. Click **Create**.

@@ -30,7 +30,7 @@ on:
         default: '18.3'
         required: true
       matlab_update:
-        description: "MATLAB Update (e.g., U4). Empty = latest update for MATLAB, base release for Runtime."
+        description: "MATLAB Update (e.g., U4). Empty = latest update."
         type: string
         default: ''
         required: false

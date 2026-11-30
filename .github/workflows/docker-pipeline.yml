@@ -17,7 +17,7 @@ on:
         type: string
         required: true
       matlab_update:
-        description: "MATLAB Update (e.g., U4). Empty = latest update for MATLAB, base release for Runtime."
+        description: "MATLAB Update (e.g., U4). Empty = latest update."
         type: string
         required: false
         default: ''
@@ -38,9 +38,6 @@ on:
 env:
   REGISTRY: ghcr.io
   REPO_NAME: ${{ github.repository }}
-  # Context tags for MathWorks CI builds. Empty elsewhere (e.g., forks), so the Dockerfile default applies.
-  # The docker tests read this variable to check the value baked into the image.
-  MW_CONTEXT_TAGS: ${{ github.repository_owner == 'mathworks-ref-arch' && 'MATLAB:DATABRICKS:MW_GHA:V1' || '' }}
 
 jobs:
   build:
@@ -73,6 +70,9 @@ jobs:
 
       - name: Configure build environment
         shell: bash
+        env:
+          IMAGE_TYPE: ${{ inputs.image_type }}
+          REPO_OWNER: ${{ github.repository_owner }}
         run: |
           DBR_MAJOR=$(echo "${{ inputs.databricks_runtime }}" | cut -d. -f1)
           if [ "$DBR_MAJOR" -ge 16 ]; then
@@ -81,16 +81,17 @@ jobs:
             UBUNTU_VERSION="22.04"
           fi
 
-          # Convert unified matlab_update (U<number>) to Dockerfile-specific format
-          if [ "${{ inputs.image_type }}" = "runtime" ]; then
-            if [ -n "${{ inputs.matlab_update }}" ]; then
-              # Strip 'U' prefix for runtime Dockerfile (expects numeric)
-              MATLAB_UPDATE=$(echo "${{ inputs.matlab_update }}" | sed 's/^[Uu]//')
-            else
-              MATLAB_UPDATE=0
-            fi
-          else
-            MATLAB_UPDATE="${{ inputs.matlab_update }}"
+          # Context tags for MathWorks CI builds (e.g., MATLAB:DATABRICKS:V1 -> MATLAB:DATABRICKS:MW_GHA:V1)
+          MW_CONTEXT_TAGS=""
+          if [ "$REPO_OWNER" = "mathworks-ref-arch" ]; then
+            case "$IMAGE_TYPE" in
+              matlab)  MW_CONTEXT_TAGS="MATLAB:DATABRICKS:MW_GHA:V1" ;;
+              runtime) MW_CONTEXT_TAGS="MATLAB_RUNTIME:DATABRICKS:MW_GHA:V1" ;;
+              *)
+                echo "::error::No MW_CONTEXT_TAGS defined for image type '${IMAGE_TYPE}'"
+                exit 1
+                ;;
+            esac
           fi
 
           {
@@ -98,7 +99,7 @@ jobs:
             echo "BUILD_CONTEXT=resources/dockerfiles/${{ inputs.image_type }}"
             echo "DATABRICKS_RUNTIME_VERSION=${{ inputs.databricks_runtime }}"
             echo "UBUNTU_VERSION=${UBUNTU_VERSION}"
-            echo "MATLAB_UPDATE=${MATLAB_UPDATE}"
+            echo "MW_CONTEXT_TAGS=${MW_CONTEXT_TAGS}"
           } >> "$GITHUB_ENV"
 
       - name: Set up Docker Buildx
@@ -119,7 +120,7 @@ jobs:
           context: "{{defaultContext}}:${{ env.BUILD_CONTEXT }}"
           build-args: |
             MATLAB_RELEASE=${{ inputs.matlab_release }}
-            MATLAB_UPDATE=${{ env.MATLAB_UPDATE }}
+            MATLAB_UPDATE=${{ inputs.matlab_update }}
             DATABRICKS_RUNTIME_VERSION=${{ env.DATABRICKS_RUNTIME_VERSION }}
             UBUNTU_VERSION=${{ env.UBUNTU_VERSION }}
             ${{ env.MW_CONTEXT_TAGS != '' && format('MW_CONTEXT_TAGS={0}', env.MW_CONTEXT_TAGS) || '' }}

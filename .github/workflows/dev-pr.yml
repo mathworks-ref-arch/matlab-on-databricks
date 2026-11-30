@@ -68,7 +68,7 @@ jobs:
     uses: ./.github/workflows/docker-pipeline.yml
     with:
       image_type: 'runtime'
-      matlab_release: 'R2026a'
+      matlab_release: 'R2026b'
       databricks_runtime: '18.3'
     secrets: inherit
 

@@ -39,11 +39,11 @@ jobs:
   # RUNTIME IMAGES (1 Release x 1 DBR)
   # ----------------------------------------------------------------
   runtime:
-    name: MATLAB Runtime R2026a (DBR 18.3)
+    name: MATLAB Runtime R2026b (DBR 18.3)
     uses: ./.github/workflows/docker-pipeline.yml
     with:
       image_type: 'runtime'
-      matlab_release: 'R2026a'
+      matlab_release: 'R2026b'
       databricks_runtime: '18.3'
       promote: true
     secrets: inherit

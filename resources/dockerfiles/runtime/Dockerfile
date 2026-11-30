@@ -8,16 +8,25 @@
 ## Dockerfile to build MATLAB Container where:
 # 1. Base image is Databricks Runtime
 # 2. MATLAB Runtime dependencies are installed from mathworks-ref-arch/container-images repository
-# 3. MATLAB Runtime is installed
+# 3. MATLAB Runtime is installed using MATLAB Package Manager
 
-# Specify the Databricks Image Runtime Version to use as the base image. Example 16.4, 17.3, 18.3
-ARG DATABRICKS_RUNTIME_VERSION=17.3
+# Specify the Databricks Image Runtime Version to use as the base image. Example 16.4, 17.3, 18.3 (18.3 is Databricks Runtime 18 LTS)
+ARG DATABRICKS_RUNTIME_VERSION=18.3
 # Specify the version of Ubuntu used in the base image.
 ARG UBUNTU_VERSION=24.04
 # Specify the MATLAB release to install.
-ARG MATLAB_RELEASE=R2026a
-# Specify the MATLAB update to install.
-ARG MATLAB_UPDATE=0
+ARG MATLAB_RELEASE=R2026b
+# Specify a MATLAB release update version (for example, U0 for the base release, or U1 for update 1).
+# For details, see: https://www.mathworks.com/help/install/ug/mpminstall.html#mw_37e5e202-ecc6-4e61-9fa4-22b81f9931d3
+# To install the latest available update, leave this argument empty.
+ARG MATLAB_UPDATE=""
+# Specify the MATLAB Runtime install location.
+ARG MCR_INSTALL_LOCATION="/MATLAB_Runtime/${MATLAB_RELEASE}"
+# Whether or not to include gpu libraries
+ARG INCLUDE_GPU=0
+# Context tags identifying this reference architecture, passed to mpm as --caller.
+# MathWorks CI builds use MATLAB_RUNTIME:DATABRICKS:MW_GHA:V1, set in .github/workflows/docker-pipeline.yml.
+ARG MW_CONTEXT_TAGS=MATLAB_RUNTIME:DATABRICKS:V1
 
 #################################################################################################
 ## Build stage that installs MATLAB Runtime and its dependencies.
@@ -27,6 +36,8 @@ FROM databricksruntime/standard:${DATABRICKS_RUNTIME_VERSION}-LTS AS base-image
 ARG UBUNTU_VERSION
 ARG MATLAB_RELEASE
 ARG MATLAB_UPDATE
+ARG MCR_INSTALL_LOCATION
+ARG INCLUDE_GPU
 ARG DATABRICKS_RUNTIME_VERSION
 
 USER root
@@ -49,27 +60,22 @@ RUN export DEBIAN_FRONTEND=noninteractive && apt-get update \
     && rm -rf /var/lib/apt/lists/* ${MATLAB_DEPENDENCIES}
 
 WORKDIR /mcr-install
-# MATLAB Runtime zip-file URL
-ARG MATLAB_RUNTIME_URL=""
-ARG MCR_INSTALL_LOCATION=/MATLAB_Runtime
-ARG MCR_DOWNLOAD_LOCATION=/tmp/MATLAB_Runtime
-# Download & Install MATLAB Runtime
-RUN if [ -z "${MATLAB_RUNTIME_URL}" ]; then \
-        if [ "${MATLAB_UPDATE}" = "0" ]; then \
-            MATLAB_RUNTIME_URL="https://ssd.mathworks.com/supportfiles/downloads/${MATLAB_RELEASE}/Release/0/deployment_files/installer/complete/glnxa64/MATLAB_Runtime_${MATLAB_RELEASE}_glnxa64.zip"; \
-        else \
-            MATLAB_RUNTIME_URL="https://ssd.mathworks.com/supportfiles/downloads/${MATLAB_RELEASE}/Release/${MATLAB_UPDATE}/deployment_files/installer/complete/glnxa64/MATLAB_Runtime_${MATLAB_RELEASE}_Update_${MATLAB_UPDATE}_glnxa64.zip"; \
-        fi \
-    fi \
-    && wget -q "${MATLAB_RUNTIME_URL}" -O MATLAB_Runtime.zip \
-    && unzip -q MATLAB_Runtime.zip \
-    && ./install \
-    -mode silent \
-    -agreeToLicense yes \
-    -destinationFolder ${MCR_DOWNLOAD_LOCATION} \
-    && mv ${MCR_DOWNLOAD_LOCATION}/R* ${MCR_INSTALL_LOCATION} \
+ARG MW_CONTEXT_TAGS
+
+## Install MATLAB Runtime using MATLAB Package Manager
+# Note: MATLAB_Runtime must be the only product in the mpm --products list.
+RUN wget -q https://www.mathworks.com/mpm/glnxa64/mpm \
+    && chmod +x mpm \
+    && ./mpm install \
+    ${MW_CONTEXT_TAGS:+--caller="${MW_CONTEXT_TAGS}"} \
+    --release=${MATLAB_RELEASE}${MATLAB_UPDATE} \
+    --destination=${MCR_INSTALL_LOCATION} \
+    $(if [ "$INCLUDE_GPU" = "0" ]; then echo "--no-gpu"; fi) \
+    --products MATLAB_Runtime \
+    || (echo "MPM Installation Failure. See below for more information:" && cat /tmp/mathworks_root.log && false) \
+    && rm -rf /tmp/mathworks_root.log \
     && rm -f ${MCR_INSTALL_LOCATION}/sys/os/glnxa64/libstdc++.so.6* \
-    && cd / && rm -rf /mcr-install ${MCR_DOWNLOAD_LOCATION}
+    && cd / && rm -rf /mcr-install
 
 # Work dir assumed by Databricks
 WORKDIR /root
