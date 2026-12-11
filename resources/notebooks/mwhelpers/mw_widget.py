@@ -708,10 +708,7 @@ def get():
                 # Remove the button and suffix
                 psp_version_hbox.children = [psp_version_label, psp_version_html]
 
-            # DSP is now installed — enable the MATLAB Context controls.
-            activate_button.disabled = False
-            if not activate_context["done"]:
-                activate_status_html.value = ""
+            enable_matlab_context_controls()
 
         matlab_context_header_html = widgets.HTML(
             value="<b>MATLAB Preferences</b>",
@@ -753,6 +750,13 @@ def get():
         # session, so the post-DSP-install hook doesn't clobber an
         # "active" status with an empty string.
         activate_context = {"done": False}
+
+        def enable_matlab_context_controls():
+            # DSP is now installed, by hand or automatically,
+            # so enable the MATLAB Context controls.
+            activate_button.disabled = False
+            if not activate_context["done"]:
+                activate_status_html.value = ""
 
         @app_outputs.capture(clear_output=True)
         def run_activate(b):
@@ -1106,6 +1110,7 @@ def get():
                     support_package_status_html.value = f"<span style='color: #616161;'>&#9989; Version {installed_version} installed. Add a new session to open MATLAB with it.</span>"
                     psp_version_html.value = installed_version
                     psp_version_hbox.children = [psp_version_label, psp_version_html]
+                    enable_matlab_context_controls()
             except Exception as e:
                 with app_outputs:
                     print(f"Automatic installation failed: {e}")
