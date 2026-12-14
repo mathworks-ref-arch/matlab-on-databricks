@@ -137,9 +137,10 @@ class TestRuntimeVersion:
         "runtime_version, expected_version",
         [
             ("16.4.x-scala2.13", [16, 4, 0]),
+            ("18.x-scala2.13", [18, 0, 0]),
             ("client.1.13-scala2.12", [0, 1, 13]),
         ],
-        ids=["standard_runtime", "serverless_runtime"],
+        ids=["standard_runtime", "major_only_runtime", "serverless_runtime"],
     )
     def test_returns_version_list(
         self, mock_databricks_context, runtime_version, expected_version

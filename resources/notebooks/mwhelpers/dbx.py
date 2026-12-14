@@ -121,6 +121,7 @@ def runtime_version() -> list[int]:
     Note: This function needs to be updated if Databricks changes the formatting of their Runtime Versions.
     Example:
     "16.4.x-scala2.13" -> [16, 4, 0]
+    "18.x-scala2.13" -> [18, 0, 0]
     Serverless: "client.1.13-scala2.12" -> [0, 1, 13]
 
     Returns:
@@ -131,9 +132,9 @@ def runtime_version() -> list[int]:
     if not full_runtime_version:
         return version
     runtime_version = full_runtime_version.split("-").pop(0).split(".")
-    for i in range(3):
-        if runtime_version[i].isdigit():
-            version[i] = int(runtime_version[i])
+    for i, part in enumerate(runtime_version[:3]):
+        if part.isdigit():
+            version[i] = int(part)
     return version
 
 
