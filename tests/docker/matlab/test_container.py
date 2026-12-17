@@ -98,15 +98,15 @@ class TestContainer:
             f"Expected DATABRICKS_RUNTIME_VERSION={databricks_runtime}, but got {actual_value}"
         )
 
-    def test_ld_lib_path(self, docker_host, matlab_release):
+    def test_ld_lib_path_not_set(self, docker_host, matlab_release):
         """
-        Verifies that LD_LIBRARY_PATH is correctly set for MATLAB runtime.
+        Verifies that LD_LIBRARY_PATH does not include MATLAB library folders by default.
+        Users opt in by setting it on the cluster or in their notebook.
         """
         matlab_install_location = f"/opt/matlab/{matlab_release}"
-        expected_value = f"{matlab_install_location}/runtime/glnxa64:{matlab_install_location}/bin/glnxa64:{matlab_install_location}/sys/os/glnxa64:{matlab_install_location}/extern/bin/glnxa64:{matlab_install_location}/sys/opengl/lib/glnxa64"
         actual_value = docker_host.environment().get("LD_LIBRARY_PATH", "")
-        assert actual_value == expected_value, (
-            f"Expected LD_LIBRARY_PATH={expected_value}, but got {actual_value}"
+        assert matlab_install_location not in actual_value, (
+            f"Expected LD_LIBRARY_PATH to exclude {matlab_install_location}, but got {actual_value}"
         )
 
     def test_working_directory(self, docker_host):

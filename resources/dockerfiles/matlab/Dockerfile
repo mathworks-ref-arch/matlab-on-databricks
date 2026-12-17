@@ -204,8 +204,5 @@ ENV DATABRICKS_RUNTIME_VERSION=${DATABRICKS_RUNTIME_VERSION}
 # Configure license server
 ENV MLM_LICENSE_FILE=${LICENSE_SERVER}
 
-# Required to use MATLAB Runtime
-ENV LD_LIBRARY_PATH="${MATLAB_INSTALL_LOCATION}/runtime/glnxa64:${MATLAB_INSTALL_LOCATION}/bin/glnxa64:${MATLAB_INSTALL_LOCATION}/sys/os/glnxa64:${MATLAB_INSTALL_LOCATION}/extern/bin/glnxa64:${MATLAB_INSTALL_LOCATION}/sys/opengl/lib/glnxa64"
-
 # Entrypoint supposed to be ignored in Databricks and can be used for local testing.
 # ENTRYPOINT ["/bin/sh", "-c", "su ubuntu -c 'cd $HOME && . /databricks/python3/bin/activate && matlab-proxy-app'" ]
