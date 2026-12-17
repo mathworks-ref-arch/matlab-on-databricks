@@ -183,7 +183,7 @@ ENV MW_DATABRICKS_JDBC_DRIVER_DIR=/drivers/jdbc
 
 # Refer https://www.databricks.com/spark/jdbc-drivers-archive for available versions.
 # Overriding the driver version is intended for internal testing only.
-ARG DATABRICKS_JDBC_DRIVER_VERSION="3.4.3"
+ARG DATABRICKS_JDBC_DRIVER_VERSION="3.4.6"
 
 # DATABRICKS_JDBC_DRIVER_URL will not work for legacy Simba drivers. This is acceptable as we do not want customers to use deprecated drivers.
 RUN mkdir -p "${MW_DATABRICKS_JDBC_DRIVER_DIR}" \
