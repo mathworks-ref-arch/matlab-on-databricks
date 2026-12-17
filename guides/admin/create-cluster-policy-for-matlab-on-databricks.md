@@ -205,6 +205,19 @@ Note that:
 
 - To avoid unnecessary charges, terminate or delete a cluster when no longer needed.
 
+#### Use MATLAB Libraries Outside MATLAB
+
+MATLAB sets `LD_LIBRARY_PATH` for its own process, so users do not need this field to use MATLAB. The MATLAB image does not set `LD_LIBRARY_PATH` for processes outside MATLAB. If your users run compiled MATLAB code outside MATLAB against the MATLAB installation in the image, you can add the MATLAB library folders to `LD_LIBRARY_PATH` for all clusters that use the policy. Replace `/opt/matlab/R2026b` with the MATLAB installation folder in your image.
+
+```json
+"spark_env_vars.LD_LIBRARY_PATH": {
+    "type": "unlimited",
+    "defaultValue": "/opt/matlab/R2026b/runtime/glnxa64:/opt/matlab/R2026b/bin/glnxa64:/opt/matlab/R2026b/sys/os/glnxa64:/opt/matlab/R2026b/extern/bin/glnxa64:/opt/matlab/R2026b/sys/opengl/lib/glnxa64"
+  }
+```
+
+Setting `LD_LIBRARY_PATH` for the whole cluster can cause conflicts between libraries that ship with MATLAB and libraries used by Databricks, so only add this field when your users need it. For details, see [Use MATLAB Libraries Outside MATLAB](../../resources/dockerfiles/matlab/README.md#use-matlab-libraries-outside-matlab).
+
 #### Use Machine Learning Runtime
 
 The `use_ml_runtime` field is set to `false` and marked as `hidden` to prevent users from accidentally selecting the ML runtime, which is not supported at this time. This control is only supported when using the "New Compute Simple Form" and will generate a warning otherwise. If some users use the older, more complex, form then it is recommended to remove the `use_ml_runtime` field from the policy or provide additional guidance to policy users to safely ignore the warning.

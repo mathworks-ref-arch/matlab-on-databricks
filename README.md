@@ -30,32 +30,6 @@ Then, MATLAB users in your organization can:
 
   - Scale production workflows with compiled MATLAB or Simulink code for frequent and complex computations, across multiple nodes.
 
-## Use MATLAB Libraries from Other Processes (Optional)
-
-By default, the MATLAB image does not add MATLAB library folders to `LD_LIBRARY_PATH`. This avoids conflicts between libraries that ship with MATLAB and system or Python libraries used by Databricks. If you want to run compiled MATLAB code (for example, a Python package built with MATLAB Compiler SDK&trade;) against the MATLAB installation in the image, set `LD_LIBRARY_PATH` yourself.
-
-The value below assumes the default MATLAB installation folder, `/opt/matlab/R2026b`. If your image uses a different MATLAB release or installation folder, replace `/opt/matlab/R2026b` with that folder.
-
-```bash
-/opt/matlab/R2026b/runtime/glnxa64:/opt/matlab/R2026b/bin/glnxa64:/opt/matlab/R2026b/sys/os/glnxa64:/opt/matlab/R2026b/extern/bin/glnxa64:/opt/matlab/R2026b/sys/opengl/lib/glnxa64
-```
-
-**For the whole cluster:** In Databricks, open your cluster and go to **Edit > Advanced > Spark > Environment variables**, then add:
-
-```bash
-LD_LIBRARY_PATH=/opt/matlab/R2026b/runtime/glnxa64:/opt/matlab/R2026b/bin/glnxa64:/opt/matlab/R2026b/sys/os/glnxa64:/opt/matlab/R2026b/extern/bin/glnxa64:/opt/matlab/R2026b/sys/opengl/lib/glnxa64
-```
-
-Restart the cluster for the change to take effect. Administrators can also set this for all users of a policy by adding a `spark_env_vars.LD_LIBRARY_PATH` field to the cluster policy.
-
-**For a single notebook:** The Linux dynamic loader reads `LD_LIBRARY_PATH` only when a process starts, so setting it with `os.environ` in a running Python notebook does not take effect for that notebook's Python process. Instead, set it for a new process that you start from the notebook, for example in a `%sh` cell:
-
-```bash
-%sh
-export LD_LIBRARY_PATH=/opt/matlab/R2026b/runtime/glnxa64:/opt/matlab/R2026b/bin/glnxa64:/opt/matlab/R2026b/sys/os/glnxa64:/opt/matlab/R2026b/extern/bin/glnxa64:/opt/matlab/R2026b/sys/opengl/lib/glnxa64
-python my_script.py
-```
-
 ## Contact Support
 
 To request technical support or submit an enhancement request, [create a GitHub issue](https://github.com/mathworks-ref-arch/matlab-on-databricks/issues) or contact [databricks@mathworks.com](mailto:databricks@mathworks.com).

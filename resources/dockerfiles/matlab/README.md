@@ -170,6 +170,32 @@ The image sets the environment variable `MW_DATABRICKS_JDBC_DRIVER_DIR` to `/dri
   }
 ```
 
+#### Use MATLAB Libraries Outside MATLAB
+
+MATLAB sets `LD_LIBRARY_PATH` for its own process when it starts, so you do not need to set anything to use MATLAB. The image does not add MATLAB library folders to `LD_LIBRARY_PATH` for processes outside MATLAB. This avoids conflicts between libraries that ship with MATLAB and system or Python libraries used by Databricks. If you want to run compiled MATLAB code outside MATLAB (for example, a Python package built with MATLAB Compiler SDK&trade;) against the MATLAB installation in the image, set `LD_LIBRARY_PATH` yourself.
+
+The value below assumes the default MATLAB installation folder, `/opt/matlab/R2026b`. If your image uses a different MATLAB release or installation folder, replace `/opt/matlab/R2026b` with that folder.
+
+```bash
+/opt/matlab/R2026b/runtime/glnxa64:/opt/matlab/R2026b/bin/glnxa64:/opt/matlab/R2026b/sys/os/glnxa64:/opt/matlab/R2026b/extern/bin/glnxa64:/opt/matlab/R2026b/sys/opengl/lib/glnxa64
+```
+
+**For the whole cluster:** In Databricks, open your cluster and go to **Edit > Advanced > Spark > Environment variables**, then add:
+
+```bash
+LD_LIBRARY_PATH=/opt/matlab/R2026b/runtime/glnxa64:/opt/matlab/R2026b/bin/glnxa64:/opt/matlab/R2026b/sys/os/glnxa64:/opt/matlab/R2026b/extern/bin/glnxa64:/opt/matlab/R2026b/sys/opengl/lib/glnxa64
+```
+
+Restart the cluster for the change to take effect. Administrators can also set this for all users of a policy. See [Create a Cluster Policy for MATLAB Desktop on Databricks](../../../guides/admin/create-cluster-policy-for-matlab-on-databricks.md#use-matlab-libraries-outside-matlab).
+
+**For a single notebook:** The Linux dynamic loader reads `LD_LIBRARY_PATH` only when a process starts, so setting it with `os.environ` in a running Python notebook does not take effect for that notebook's Python process. Instead, set it for a new process that you start from the notebook, for example in a `%sh` cell:
+
+```bash
+%sh
+export LD_LIBRARY_PATH=/opt/matlab/R2026b/runtime/glnxa64:/opt/matlab/R2026b/bin/glnxa64:/opt/matlab/R2026b/sys/os/glnxa64:/opt/matlab/R2026b/extern/bin/glnxa64:/opt/matlab/R2026b/sys/opengl/lib/glnxa64
+python my_script.py
+```
+
 ## More MATLAB Docker Resources
 
 - To view Dockerfiles for various MATLAB releases and platforms, see [MATLAB Container Images (GitHub)]. To view the Dockerfile for R2026b, see [MATLAB R2026b Container Image (GitHub)](https://github.com/mathworks-ref-arch/container-images/blob/main/matlab-deps/r2026b/ubuntu22.04/Dockerfile).
