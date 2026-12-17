@@ -23,6 +23,20 @@ print_help() {
     echo "  -v                      Enable verbose output."
     echo "  -h                      Display this help message and exit."
     echo ""
+    echo "Environment variables:"
+    echo "  MW_CONTEXT_TAGS         Context information sent to mpm to identify the"
+    echo "                          installation as MATLAB on Databricks"
+    echo "                          (default: MATLAB:DATABRICKS:V1)."
+    echo ""
+    echo "Opting out:"
+    echo "  To opt out of sending context information to mpm, set MW_CONTEXT_TAGS to an empty value:"
+    echo ""
+    echo "  MW_CONTEXT_TAGS= $0 -p \"MATLAB Simulink\" -r R2026a"
+    echo ""
+    echo "  # or"
+    echo "  export MW_CONTEXT_TAGS="
+    echo "  $0 -p \"MATLAB Simulink\" -r R2026a"
+    echo ""
 }
 
 # Parse command-line arguments
@@ -88,10 +102,15 @@ mkdir -p /matlab-install && cd /matlab-install
 
 
 #### Install MATLAB using MathWorks Product Manager (MPM)
+# Context tag passed to mpm as --caller: the first entry of MW_CONTEXT_TAGS, or MATLAB:DATABRICKS:V1 if it is not set.
+# Set MW_CONTEXT_TAGS to an empty value to leave out --caller.
+MW_CALLER_TAG="${MW_CONTEXT_TAGS-MATLAB:DATABRICKS:V1}"
+MW_CALLER_TAG="${MW_CALLER_TAG%%,*}"
 echo "Installing MATLAB ${MATLAB_RELEASE} with products: ${MATLAB_PRODUCT_LIST} ..."
 wget -q https://www.mathworks.com/mpm/glnxa64/mpm \
     && chmod +x mpm \
     && ./mpm install \
+    ${MW_CALLER_TAG:+"--caller=${MW_CALLER_TAG}"} \
     --release=${MATLAB_RELEASE} \
     --destination=${MATLAB_INSTALL_LOCATION} \
     --products ${MATLAB_PRODUCT_LIST} \

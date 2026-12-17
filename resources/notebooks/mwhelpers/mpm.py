@@ -9,6 +9,9 @@ from typing import Optional
 
 from . import matlab, subprocess_shim, user
 
+# Context tag passed to `mpm install` as --caller when MW_CONTEXT_TAGS is not set.
+DEFAULT_CALLER_TAG = "MATLAB:DATABRICKS:V1"
+
 
 def exists() -> bool:
     """Check whether the MATLAB Package Manager executable is on PATH.
@@ -92,7 +95,7 @@ def install(input_file_location: str):
     if not input_file_location:
         raise ValueError("Input file location is required")
 
-    command = ["mpm", "install", f"--inputfile={input_file_location}"]
+    command = ["mpm", "install", *_caller_args(), f"--inputfile={input_file_location}"]
     process = subprocess.Popen(
         command,
         env=os.environ,
@@ -110,6 +113,18 @@ def install(input_file_location: str):
 
     if return_code != 0:
         raise RuntimeError(f"Failed with exit code {return_code}")
+
+
+def caller_tag() -> str:
+    """Returns the context tag that is passed to `mpm` as ``--caller``.
+
+    Uses the first entry of the ``MW_CONTEXT_TAGS`` environment variable (for example,
+    the tag baked into the MATLAB on Databricks image), or ``DEFAULT_CALLER_TAG`` if
+    the variable is not set. If ``MW_CONTEXT_TAGS`` is set to an empty value, returns
+    an empty string, and ``--caller`` is left out.
+    """
+    context_tags = os.environ.get("MW_CONTEXT_TAGS", DEFAULT_CALLER_TAG)
+    return context_tags.split(",")[0].strip()
 
 
 def save_file(uploaded_file) -> str:
@@ -136,6 +151,12 @@ def save_file(uploaded_file) -> str:
 ################################################
 ## Helper Functions
 ################################################
+
+
+def _caller_args() -> list[str]:
+    """Returns the ``--caller`` argument for `mpm install`, or an empty list to leave it out."""
+    tag = caller_tag()
+    return [f"--caller={tag}"] if tag else []
 
 
 def _decode(filename: str, content: bytes) -> str:

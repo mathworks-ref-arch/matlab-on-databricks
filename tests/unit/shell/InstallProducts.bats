@@ -183,6 +183,7 @@ EOF
 @test "mw_install_products: successfully installs products" {
 	setup_path_mocks
 	create_system_mocks
+	# shellcheck disable=SC2030
 	local MPM_LOG="$BATS_TEST_TMPDIR/mpm_args.log"
 	# mock wget to download mpm successfully,
 	# and mpm script succeeds when run
@@ -195,13 +196,58 @@ EOF
 		return 0
 	}
 
+	unset MW_CONTEXT_TAGS
 	VERBOSE_OUTPUT=1 run mw_install_products "$MATLAB_ROOT_MOCK" "Simulink" "R2025b"
 	assert_success
 	assert_output --partial "Installing products: Simulink"
 	assert_output --partial "Installation complete."
 	assert [ -f "$MPM_LOG" ]
 	run cat "$MPM_LOG"
-	assert_output --partial "install --destination $MATLAB_ROOT_MOCK --products Simulink --release R2025b"
+	assert_output --partial "install --caller=MATLAB:DATABRICKS:V1 --destination $MATLAB_ROOT_MOCK --products Simulink --release R2025b"
+
+	teardown_path_mocks
+}
+
+# Mock wget to download an mpm that records its arguments in $MPM_LOG
+# MPM_LOG is set by each test, and the mock runs in the same test subshell.
+# shellcheck disable=SC2031
+create_recording_mpm_mock() {
+	wget() {
+		cat <<EOF >mpm
+#!/bin/bash
+echo "\$*" >> "$MPM_LOG"
+EOF
+		command chmod +x mpm
+		return 0
+	}
+}
+
+# bats test_tags=mw_install_products
+@test "mw_install_products: passes first MW_CONTEXT_TAGS entry as --caller" {
+	setup_path_mocks
+	MPM_LOG="$BATS_TEST_TMPDIR/mpm_args_override.log"
+	rm -f "$MPM_LOG"
+	create_recording_mpm_mock
+
+	MW_CONTEXT_TAGS="MATLAB:DATABRICKS:MW_GHA:V1,MATLAB_PROXY:V1" run mw_install_products "$MATLAB_ROOT_MOCK" "Simulink" "R2025b"
+	assert_success
+	run cat "$MPM_LOG"
+	assert_output "install --caller=MATLAB:DATABRICKS:MW_GHA:V1 --destination $MATLAB_ROOT_MOCK --products Simulink --release R2025b"
+
+	teardown_path_mocks
+}
+
+# bats test_tags=mw_install_products
+@test "mw_install_products: leaves out --caller when MW_CONTEXT_TAGS is empty" {
+	setup_path_mocks
+	MPM_LOG="$BATS_TEST_TMPDIR/mpm_args_empty.log"
+	rm -f "$MPM_LOG"
+	create_recording_mpm_mock
+
+	MW_CONTEXT_TAGS="" run mw_install_products "$MATLAB_ROOT_MOCK" "Simulink" "R2025b"
+	assert_success
+	run cat "$MPM_LOG"
+	assert_output "install --destination $MATLAB_ROOT_MOCK --products Simulink --release R2025b"
 
 	teardown_path_mocks
 }

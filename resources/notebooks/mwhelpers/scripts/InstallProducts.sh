@@ -32,6 +32,20 @@ print_help() {
 	echo "  -v, --verbose            Enable verbose output."
 	echo "  -h, --help               Display this help message and exit."
 	echo ""
+	echo "Environment variables:"
+	echo "  MW_CONTEXT_TAGS          Context information sent to mpm to identify the"
+	echo "                           installation as MATLAB on Databricks"
+	echo "                           (default: MATLAB:DATABRICKS:V1)."
+	echo ""
+	echo "Opting out:"
+	echo "  To opt out of sending context information to mpm, set MW_CONTEXT_TAGS to an empty value:"
+	echo ""
+	echo "  MW_CONTEXT_TAGS= $0 -p \"Simulink\" -r R2026a"
+	echo ""
+	echo "  # or"
+	echo "  export MW_CONTEXT_TAGS="
+	echo "  $0 -p \"Simulink\" -r R2026a"
+	echo ""
 }
 
 # Get MATLAB path
@@ -64,6 +78,15 @@ mw_get_matlab_root() {
 	return 0
 }
 
+# Print the context tag that is passed to mpm as --caller.
+# Uses the first entry of MW_CONTEXT_TAGS (for example, the tag baked into the MATLAB on Databricks image),
+# or MATLAB:DATABRICKS:V1 if MW_CONTEXT_TAGS is not set.
+# If MW_CONTEXT_TAGS is set to an empty value, prints nothing and --caller is left out.
+mw_get_caller_tag() {
+	local CONTEXT_TAGS="${MW_CONTEXT_TAGS-MATLAB:DATABRICKS:V1}"
+	echo "${CONTEXT_TAGS%%,*}"
+}
+
 # Install products using mpm
 mw_install_products() {
 	local MATLAB_ROOT=$1
@@ -93,8 +116,11 @@ mw_install_products() {
 		return 1
 	fi
 
+	local CALLER_TAG
+	CALLER_TAG=$(mw_get_caller_tag)
+
 	# Install products
-	if ! ./mpm install --destination "$MATLAB_ROOT" --products "$PRODUCTS" --release "$RELEASE"; then
+	if ! ./mpm install ${CALLER_TAG:+"--caller=$CALLER_TAG"} --destination "$MATLAB_ROOT" --products "$PRODUCTS" --release "$RELEASE"; then
 		echo "Error: mpm installation failed." >&2
 		return 1
 	fi

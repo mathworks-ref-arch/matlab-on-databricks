@@ -8,7 +8,8 @@ from resources.notebooks.mwhelpers import mpm
 
 
 class TestMpmInstall:
-    def test_streams_output_on_success(self, mocker, tmp_path):
+    def test_streams_output_on_success(self, mocker, monkeypatch, tmp_path):
+        monkeypatch.delenv("MW_CONTEXT_TAGS", raising=False)
         mock_file_path = tmp_path / "mpm_input.txt"
         mock_process = mocker.MagicMock()
         expected_output = [
@@ -21,7 +22,12 @@ class TestMpmInstall:
             "resources.notebooks.mwhelpers.mpm.subprocess.Popen",
             return_value=mock_process,
         )
-        expected_command = ["mpm", "install", f"--inputfile={mock_file_path}"]
+        expected_command = [
+            "mpm",
+            "install",
+            f"--caller={mpm.DEFAULT_CALLER_TAG}",
+            f"--inputfile={mock_file_path}",
+        ]
 
         output_lines = list(mpm.install(mock_file_path))
 
@@ -52,6 +58,46 @@ class TestMpmInstall:
         with pytest.raises(RuntimeError, match="Failed with exit code 127"):
             list(mpm.install("/tmp/products.txt"))
         mock_process.wait.assert_called_once()
+
+    @pytest.mark.parametrize(
+        "context_tags, expected_caller_args",
+        [
+            ("MATLAB:DATABRICKS:MW_GHA:V1", ["--caller=MATLAB:DATABRICKS:MW_GHA:V1"]),
+            (
+                "MATLAB:DATABRICKS:V1,MATLAB_PROXY:V1",
+                ["--caller=MATLAB:DATABRICKS:V1"],
+            ),
+            ("", []),
+        ],
+        ids=["env_override", "chained_tags_uses_first", "empty_opts_out"],
+    )
+    def test_caller_follows_mw_context_tags(
+        self, mocker, monkeypatch, context_tags, expected_caller_args
+    ):
+        monkeypatch.setenv("MW_CONTEXT_TAGS", context_tags)
+        mock_process = mocker.MagicMock()
+        mock_process.stdout.readline.side_effect = [""]
+        mock_process.wait.return_value = 0
+        mock_popen = mocker.patch(
+            "resources.notebooks.mwhelpers.mpm.subprocess.Popen",
+            return_value=mock_process,
+        )
+
+        list(mpm.install("/tmp/products.txt"))
+
+        call_args, _ = mock_popen.call_args
+        assert call_args[0] == [
+            "mpm",
+            "install",
+            *expected_caller_args,
+            "--inputfile=/tmp/products.txt",
+        ]
+
+
+class TestMpmCallerTag:
+    def test_defaults_when_mw_context_tags_unset(self, monkeypatch):
+        monkeypatch.delenv("MW_CONTEXT_TAGS", raising=False)
+        assert mpm.caller_tag() == "MATLAB:DATABRICKS:V1"
 
 
 class TestMpmSaveFile:

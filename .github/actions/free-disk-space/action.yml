@@ -1,0 +1,28 @@
+# Copyright 2026 The MathWorks, Inc.
+name: Free Up Disk Space
+description: >-
+  Removes preinstalled software that the workflows here don't use from a
+  GitHub-hosted Ubuntu runner, so there is enough disk space to build or
+  pull the large MATLAB Docker images. Run it after actions/checkout.
+
+runs:
+  using: composite
+  steps:
+    - name: Remove unused preinstalled software
+      shell: bash
+      run: |
+        sudo rm -rf \
+          "$AGENT_TOOLSDIRECTORY" \
+          /opt/google/chrome \
+          /opt/microsoft/msedge \
+          /opt/microsoft/powershell \
+          /opt/pipx \
+          /usr/lib/mono \
+          /usr/local/julia* \
+          /usr/local/lib/android \
+          /usr/local/lib/node_modules \
+          /usr/local/share/chromium \
+          /usr/local/share/powershell \
+          /usr/share/dotnet \
+          /usr/share/swift
+        df -h /

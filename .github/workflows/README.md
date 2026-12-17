@@ -22,6 +22,14 @@ The CI/CD setup is split into lightweight orchestration workflows and reusable w
 | **`release-public.yml`** | Release workflow triggered by version tags, weekly schedule, or manual dispatch. Runs full image matrix build, test, and push, then system tests for the oldest and latest releases. |
 | **`release-assets.yml`** | Triggered when a release is published in the public repo. Attaches the repository as `matlab-on-databricks.zip`, which the **Download Latest** button in the [main README](/README.md) links to. GitHub counts downloads of this file. |
 
+## Shared Actions
+
+Steps used by more than one workflow live as composite actions in [`.github/actions`](../actions). Reference them with a local path after `actions/checkout`.
+
+| Action | Description |
+| :--- | :--- |
+| **`free-disk-space`** | Removes unused preinstalled software from the runner so that there is enough disk space to build or pull the large MATLAB images. Use it in any job that builds or pulls these images: `uses: ./.github/actions/free-disk-space`. |
+
 ---------------
 
 Copyright 2026 The MathWorks, Inc.
